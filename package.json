@@ -79,7 +79,7 @@
     "quansync": "1.0.0"
   },
   "devDependencies": {
-    "@andreww2012/commitlint-config": "0.0.1",
+    "@andreww2012/commitlint-config": "0.1.0",
     "@andreww2012/npm-check-updates-config": "0.1.1",
     "@antfu/ni": "30.6.0",
     "@arethetypeswrong/cli": "0.18.5",
