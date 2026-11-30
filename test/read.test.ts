@@ -731,10 +731,12 @@ describe('toCspellIgnorePaths', () => {
 
   it('escapes what is special in picomatch or cspell', async () => {
     const escapedNames: Readonly<Record<string, string>> = {
-      '!bang': '[!]bang',
+      '!bang': String.raw`[\!]bang`,
       '#hash': '[#]hash',
       $x$$: '[$]x[$][$]',
       '(group)': '[(]group[)]',
+      // Looks like a negated class
+      '[!a]': String.raw`[[][\!]a[]]`,
       '[id]': '[[]id[]]',
       'a #b': 'a[ ][#]b',
       'a b': 'a[ ]b',
@@ -744,6 +746,8 @@ describe('toCspellIgnorePaths', () => {
       // Not valid in file names on Windows
       ...(process.platform !== 'win32' && {
         '"q': '["]q',
+        // Looks like a POSIX class
+        '[[:alpha:]]': '[[][[]:alpha:[]][]]',
         'a||b': 'a[|][|]b',
         [String.raw`a\b`]: String.raw`a[\\]b`,
         'end ': 'end[ ]',

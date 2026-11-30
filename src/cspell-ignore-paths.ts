@@ -7,15 +7,17 @@ import {DOT_GIT, joinRelativePath} from './path.ts';
 
 // Characters that are special in picomatch, and whitespace, which cspell trims at the end (and `#`
 // after it starts a comment). They are escaped in a class rather than with a backslash, which
-// cspell may turn into a slash on Windows. A class still needs one for `\` and `^`, but on Windows,
-// file names can't have `\`, and `[/^]` would still match `^` (and `/`)
+// cspell may turn into a slash on Windows. A class still needs one for `\`, and for `^` and `!`,
+// which would negate it (`!` only in the POSIX mode of picomatch, which newer cspell versions use).
+// But on Windows, file names can't have `\`, and a class like `[/^]` would still match `^` (and `/`)
 const SPECIAL_CHARS_REGEX = /[\s!"#$()*?[\\\]^{|}]/g;
+const CHARS_SPECIAL_IN_CLASS = '\\^!';
 
 // Directories get no trailing slash: with one, cspell would still read them, though not their
 // subdirectories
 const toPattern = (pathInCwd: string) =>
   `/${pathInCwd.replaceAll(SPECIAL_CHARS_REGEX, (char) =>
-    char === '\\' || char === '^' ? `[\\${char}]` : `[${char}]`,
+    CHARS_SPECIAL_IN_CLASS.includes(char) ? `[\\${char}]` : `[${char}]`,
   )}`;
 
 /**
