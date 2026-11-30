@@ -6,15 +6,14 @@ import {pathToFileURL} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {lint as cspellLint} from 'cspell';
 import {ESLint} from 'eslint';
-import {arrayChunks} from 'utilery/array';
+import {arrayChunks, sortBy} from 'utilery/array';
 import {withConcurrencyLimit} from 'utilery/async';
 import {toForwardSlashes} from 'utilery/path';
+import {isIn} from 'utilery/predicate';
 import {isDirectorySync} from 'utilery/server';
 import {type Gitignore, readGitignoreSync} from '../src/index.ts';
 
 // cspell:ignore SYSTEMROOT
-
-const collator = new Intl.Collator('en');
 
 // cspell runs that overlap mix up their roots, so they run one at a time
 const cspellLintOneAtATime = withConcurrencyLimit(cspellLint, 1);
@@ -149,7 +148,7 @@ const runCheckIgnore = (fixture: Fixture, paths: readonly string[]) => {
     });
   } catch (error) {
     // Exit code 1 means that nothing is ignored
-    if (!(error instanceof Error && 'status' in error && error.status === 1 && 'stdout' in error)) {
+    if (!(isIn('status', error) && error.status === 1 && isIn('stdout', error))) {
       throw error;
     }
     return typeof error.stdout === 'string' ? error.stdout : '';
@@ -174,17 +173,17 @@ export const gitCheckIgnore = (fixture: Fixture, paths: readonly string[]): GitC
 
 /** Lists every file and directory, relative to the directory, POSIX-style, skipping `.git` */
 const listTree = (directory: string) =>
-  fs
-    .readdirSync(directory, {recursive: true, withFileTypes: true})
-    .flatMap((entry) => {
+  sortBy(
+    fs.readdirSync(directory, {recursive: true, withFileTypes: true}).flatMap((entry) => {
       const relativePath = toForwardSlashes(
         path.relative(directory, path.join(entry.parentPath, entry.name)),
       );
       return relativePath.split('/').includes('.git')
         ? []
         : {path: relativePath, isDirectory: entry.isDirectory()};
-    })
-    .sort((a, b) => collator.compare(a.path, b.path));
+    }),
+    ['path'],
+  );
 
 /** Compares `check` with `git check-ignore` for every file and directory of the fixture */
 export const compareWithGit = (fixture: Fixture, gitignore: Gitignore) => {

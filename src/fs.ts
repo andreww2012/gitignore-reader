@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import {type QuansyncGenerator, quansync} from 'quansync';
 import {arrayChunks} from 'utilery/array';
+import {attempt} from 'utilery/function';
+import {isSymlink, isSymlinkSync} from 'utilery/server';
+import type {TupleOf} from 'utilery/types';
 
 interface FileToRead {
   path: string;
@@ -25,9 +28,7 @@ const readFileSync = ({path, followSymlinks = true}: FileToRead) => {
     return fs.readFileSync(path, 'utf8');
   }
   if (!HAS_NO_FOLLOW_FLAG) {
-    return fs.lstatSync(path, {throwIfNoEntry: false})?.isSymbolicLink()
-      ? undefined
-      : fs.readFileSync(path, 'utf8');
+    return isSymlinkSync(path) ? undefined : fs.readFileSync(path, 'utf8');
   }
   const fileDescriptor = fs.openSync(path, READ_NO_FOLLOW_FLAG);
   try {
@@ -38,7 +39,7 @@ const readFileSync = ({path, followSymlinks = true}: FileToRead) => {
 };
 
 const readFileAsync = async ({path, followSymlinks = true}: FileToRead) => {
-  if (!followSymlinks && !HAS_NO_FOLLOW_FLAG && (await fsPromises.lstat(path)).isSymbolicLink()) {
+  if (!followSymlinks && !HAS_NO_FOLLOW_FLAG && (await isSymlink(path))) {
     return undefined;
   }
   return await fsPromises.readFile(path, {
@@ -58,13 +59,7 @@ const getEntryType = (entry: fs.Dirent | fs.Stats) => {
 const toDirectoryEntries = (entries: fs.Dirent[]) =>
   entries.map((entry) => ({name: entry.name, type: getEntryType(entry)}));
 
-const swallowErrors = <Result>(fn: () => Result) => {
-  try {
-    return fn();
-  } catch {
-    return undefined;
-  }
-};
+const swallowErrors = <Result>(fn: () => Result) => attempt(fn)[1] ?? undefined;
 
 const ignoreError = () => undefined;
 
@@ -123,10 +118,7 @@ export const readFilesAndGetRealPaths = quansync({
   sync: (
     files: readonly FileToRead[],
     entryPaths: readonly string[],
-  ): [(string | undefined)[], (string | undefined)[]] => [
-    readFiles.sync(files),
-    getRealPaths.sync(entryPaths),
-  ],
+  ): TupleOf<2, (string | undefined)[]> => [readFiles.sync(files), getRealPaths.sync(entryPaths)],
   async: (files: readonly FileToRead[], entryPaths: readonly string[]) =>
     Promise.all([readFiles.async(files), getRealPaths.async(entryPaths)]),
 });

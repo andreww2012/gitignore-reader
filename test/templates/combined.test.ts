@@ -1,4 +1,5 @@
 import path from 'node:path';
+import {substringBeforeLast} from 'utilery/string';
 import {readGitignoreSync} from '../../src/index.ts';
 import {compareWithEslint, compareWithGit, createFixture} from '../utils.ts';
 import {
@@ -10,7 +11,6 @@ import {
 } from './utils.ts';
 
 const TIMEOUT_MS = 600_000;
-const GITIGNORE_EXTENSION_REGEX = /\.gitignore$/;
 
 describe.runIf(hasTemplates)('github/gitignore templates', () => {
   it('has the templates', () => {
@@ -24,7 +24,7 @@ describe.runIf(hasTemplates)('github/gitignore templates', () => {
     async () => {
       const fixture = createFixture();
       const contents = templates.map((template) => ({
-        directory: path.join('t', template.replace(GITIGNORE_EXTENSION_REGEX, '')),
+        directory: path.join('t', substringBeforeLast(template, '.gitignore')),
         content: readTemplate(template),
       }));
       contents.forEach(({directory, content}) => {

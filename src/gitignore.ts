@@ -1,8 +1,9 @@
 import path from 'node:path';
-import {once} from 'utilery/function';
+import {memoize, once} from 'utilery/function';
 import {mapGetOrInsert, mapGetOrInsertComputed} from 'utilery/map';
 import {isPathInside} from 'utilery/server';
 import {ensureSuffix, substringAfterLast} from 'utilery/string';
+import type {ExcludeStrict, ExtractStrict} from 'utilery/types';
 import {toCspellIgnorePaths} from './cspell-ignore-paths.ts';
 import {toEslintIgnores} from './eslint-ignores.ts';
 import {getParentDirectory, getPathInDirectory, toPath, toPosixPath} from './path.ts';
@@ -188,7 +189,7 @@ const findInSource = (
 const hasTrailingSeparator = (value: string) => value.endsWith('/') || value.endsWith(path.sep);
 
 /** A rule matched, and it isn't a negated one */
-const isIgnoringMatch = (match: Match | null | undefined) => match != null && !match.rule.negated;
+const isIgnoringMatch = (match: Match | undefined) => match != null && !match.rule.negated;
 
 /** Matches a path with an empty, `.` or `..` segment */
 const UNNORMALIZED_PATH_REGEX =
@@ -222,22 +223,18 @@ export const createGitignoreBuilder = ({
   // Keys are directory keys
   const separateRepositories = new Map<string, Match>();
 
-  const directoryCache = new Map<string, Match | null>();
-  // The sources that apply to the paths in a directory, from the lowest precedence
-  const applicableSourcesCache = new Map<string, readonly FileSource[]>();
-
   const toKey = (relativePath: string) =>
     normalizeCase(toByteString(relativePath), isCaseInsensitive);
 
-  const getApplicableSources = (directoryKey: string): readonly FileSource[] =>
-    mapGetOrInsertComputed(applicableSourcesCache, directoryKey, () => {
-      const parentSources =
-        directoryKey.length === 0
-          ? baseSources
-          : getApplicableSources(getParentDirectory(directoryKey));
-      const ownSources = sourcesByDirectory.get(directoryKey);
-      return ownSources ? [...parentSources, ...ownSources] : parentSources;
-    });
+  /** The sources that apply to the paths in a directory, from the lowest precedence */
+  const getApplicableSources = memoize((directoryKey: string): readonly FileSource[] => {
+    const parentSources =
+      directoryKey.length === 0
+        ? baseSources
+        : getApplicableSources(getParentDirectory(directoryKey));
+    const ownSources = sourcesByDirectory.get(directoryKey);
+    return ownSources ? [...parentSources, ...ownSources] : parentSources;
+  });
 
   /** Doesn't check the parents */
   const findMatch = (key: string, isDirectory: boolean): Match | undefined => {
@@ -261,10 +258,7 @@ export const createGitignoreBuilder = ({
     return undefined;
   };
 
-  const findDirectoryMatch = (key: string) => findMatch(key, true) || null;
-
-  const matchDirectory = (key: string) =>
-    mapGetOrInsertComputed(directoryCache, key, findDirectoryMatch);
+  const matchDirectory = memoize((key: string) => findMatch(key, true));
 
   /** Doesn't check the parents, but caches the result for directories */
   const matchEntry = (key: string, isDirectory: boolean) =>
@@ -338,7 +332,7 @@ export const createGitignoreBuilder = ({
       directory,
       content,
     }: {
-      type: Exclude<GitignoreSourceType, 'gitmodules' | 'nested-repositories'>;
+      type: ExcludeStrict<GitignoreSourceType, 'gitmodules' | 'nested-repositories'>;
       filePath: string;
       directory: string;
       content: string;
@@ -374,7 +368,7 @@ export const createGitignoreBuilder = ({
       directory,
       line,
     }: {
-      type: Extract<GitignoreSourceType, 'gitmodules' | 'nested-repositories'>;
+      type: ExtractStrict<GitignoreSourceType, 'gitmodules' | 'nested-repositories'>;
       filePath?: string;
       directory: string;
       line: number;
@@ -395,7 +389,7 @@ export const createGitignoreBuilder = ({
       const key = toKey(directory);
       const match = {source, rule: compiled.rule};
       separateRepositories.set(key, match);
-      directoryCache.set(key, match);
+      matchDirectory.cache.set(key, match);
     },
 
     /** For the search of nested ignore files, which already knows the parents aren't ignored */

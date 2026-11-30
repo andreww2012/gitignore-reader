@@ -1,6 +1,7 @@
 // Conversion of the rules into patterns for ESLint's `ignores`, which it matches with minimatch.
 // Paths and tokens are byte strings here (see `toByteString`), the patterns are decoded at the end
 import {arrayUnique} from 'utilery/array';
+import type {ExtractStrict} from 'utilery/types';
 import {getPathInDirectory, isInsideDirectory} from './path.ts';
 import {
   type ClassRange,
@@ -46,7 +47,7 @@ const toGlobClassChar = (code: number) => {
   return GLOB_CLASS_SPECIAL_CHARS.has(char) ? `\\${char}` : char;
 };
 
-const toGlobClass = ({negated, members}: Extract<Token, {type: 'class'}>) => {
+const toGlobClass = ({negated, members}: ExtractStrict<Token, {type: 'class'}>) => {
   const parts = members
     .flatMap(([from, to]): ClassRange[] => {
       // In minimatch, a class matches a whole character, never a single byte of a non-ASCII one.

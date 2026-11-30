@@ -2,6 +2,7 @@
 // or the filesystem root), POSIX-style, and an empty one stands for the base directory itself
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {generateSequence, iterableTakeWhile} from 'utilery/iterable';
 import {toForwardSlashes} from 'utilery/path';
 import {isPathInside} from 'utilery/server';
 import {substringBeforeLast} from 'utilery/string';
@@ -19,15 +20,14 @@ export const isPathInsideOrSame = (child: string, parent: string) =>
 
 /** The directory and its parents, starting from the directory */
 export const getAncestors = (directory: string) => {
-  const ancestors = [directory];
-  for (
-    let parent = path.dirname(directory);
-    parent !== ancestors.at(-1);
-    parent = path.dirname(parent)
-  ) {
-    ancestors.push(parent);
-  }
-  return ancestors;
+  const {root} = path.parse(directory);
+  return [
+    ...iterableTakeWhile(
+      generateSequence(directory, (ancestor) => path.dirname(ancestor)),
+      (ancestor) => ancestor !== root,
+    ),
+    root,
+  ];
 };
 
 /** For relative paths, also returns `true` for the same path */

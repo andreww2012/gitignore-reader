@@ -3,6 +3,12 @@
 import path from 'node:path';
 import type {QuansyncGenerator} from 'quansync';
 import {mapTimes} from 'utilery/function';
+import {
+  substringAfter,
+  substringAfterLast,
+  substringBefore,
+  substringBeforeLast,
+} from 'utilery/string';
 import {getRealPaths, readFiles} from './fs.ts';
 import {toPosixPath} from './path.ts';
 import {createConditionMatcher, normalizeCase} from './pattern.ts';
@@ -231,11 +237,9 @@ export const parseGitConfig = (content: string) => {
     if (sectionName == null) {
       continue;
     }
-    const dotIndex = sectionName.indexOf('.');
     entries.push({
-      ...(dotIndex === -1
-        ? {section: sectionName}
-        : {section: sectionName.slice(0, dotIndex), subsection: sectionName.slice(dotIndex + 1)}),
+      section: substringBefore(sectionName, '.'),
+      ...(sectionName.includes('.') && {subsection: substringAfter(sectionName, '.')}),
       ...entry,
     });
   }
@@ -375,19 +379,16 @@ export function* expandGitConfigFiles(
 export const getEnvironmentConfig = (env: Env) =>
   mapTimes(Number(env.GIT_CONFIG_COUNT) || 0, (index): ConfigEntry[] => {
     const name = env[`GIT_CONFIG_KEY_${index}`];
-    const value = env[`GIT_CONFIG_VALUE_${index}`];
-    const firstDotIndex = name?.indexOf('.') ?? -1;
-    const lastDotIndex = name?.lastIndexOf('.') ?? -1;
-    if (name == null || firstDotIndex === -1) {
+    if (!name?.includes('.')) {
       return [];
     }
+    const value = env[`GIT_CONFIG_VALUE_${index}`];
+    const nameInSection = substringAfter(name, '.');
     return [
       {
-        section: name.slice(0, firstDotIndex).toLowerCase(),
-        ...(firstDotIndex < lastDotIndex && {
-          subsection: name.slice(firstDotIndex + 1, lastDotIndex),
-        }),
-        key: name.slice(lastDotIndex + 1).toLowerCase(),
+        section: substringBefore(name, '.').toLowerCase(),
+        ...(nameInSection.includes('.') && {subsection: substringBeforeLast(nameInSection, '.')}),
+        key: substringAfterLast(nameInSection, '.').toLowerCase(),
         ...(value != null && {value}),
         line: 0,
       },

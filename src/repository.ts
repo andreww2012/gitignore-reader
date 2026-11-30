@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type {QuansyncGenerator} from 'quansync';
+import {substringAfter} from 'utilery/string';
 import {getEntryTypes, readFiles, readFilesAndGetRealPaths} from './fs.ts';
 import {DOT_GIT, getAncestors} from './path.ts';
 
@@ -35,7 +36,7 @@ const trimTrailingLineBreaks = (value: string) => {
 function* readGitFile(filePath: string): QuansyncGenerator<string | undefined> {
   const [content] = yield* readFiles([{path: filePath}]);
   const target = content?.startsWith(GIT_DIRECTORY_PREFIX)
-    ? trimTrailingLineBreaks(content.slice(GIT_DIRECTORY_PREFIX.length))
+    ? trimTrailingLineBreaks(substringAfter(content, GIT_DIRECTORY_PREFIX))
     : undefined;
   return target ? path.resolve(path.dirname(filePath), target) : undefined;
 }

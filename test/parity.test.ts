@@ -2,7 +2,10 @@
 // `toEslintIgnores` and `toCspellIgnorePaths` by letting ESLint and cspell apply them
 import fs from 'node:fs';
 import path from 'node:path';
+import {arraySample} from 'utilery/array';
 import {mapTimes} from 'utilery/function';
+import {createSeededRandom, randomIntInclusive} from 'utilery/math';
+import {setByPath} from 'utilery/object';
 import {readGitignoreSync} from '../src/index.ts';
 import {
   type FileTree,
@@ -92,29 +95,15 @@ const WILDCARD_SEGMENTS = [
   '',
 ] as const;
 
-const createRandom = (seed: number) => {
-  let state = seed >>> 0;
-  return () => {
-    // mulberry32
-    state = (state + 0x6d_2b_79_f5) >>> 0;
-    const mixed = Math.imul(state ^ (state >>> 15), state | 1);
-    const value = mixed ^ (mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61));
-    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296;
-  };
-};
-
-type Random = ReturnType<typeof createRandom>;
-
-const pick = <Value>(random: Random, values: readonly [Value, ...Value[]]) =>
-  values[Math.floor(random() * values.length)] ?? values[0];
+type Random = ReturnType<typeof createSeededRandom>;
 
 const GITIGNORE_SPECIAL_CHARS_REGEX = /[*?[\\]/g;
 const GITIGNORE_SPECIAL_FIRST_CHAR_REGEX = /^[!#]/;
 
 const createTree = (random: Random, depth: number): FileTree =>
-  Array.from({length: 1 + Math.floor(random() * (depth === 0 ? 6 : 4))}).reduce<FileTree>(
+  Array.from({length: randomIntInclusive(1, depth === 0 ? 6 : 4, {random})}).reduce<FileTree>(
     (tree) => {
-      const name = pick(random, NAMES);
+      const name = arraySample(NAMES, {random});
       // Case-insensitive file systems can't have both `foo` and `Foo`
       if (Object.keys(tree).every((existing) => existing.toLowerCase() !== name.toLowerCase())) {
         tree[name] = depth < 3 && random() < 0.45 ? createTree(random, depth + 1) : `${name}\n`;
@@ -130,9 +119,10 @@ const toGitignoreLiteral = (name: string) =>
     .replace(GITIGNORE_SPECIAL_FIRST_CHAR_REGEX, String.raw`\$&`);
 
 const createPattern = (random: Random) => {
-  const segmentCount = 1 + Math.floor(random() * 4);
-  const segments = mapTimes(segmentCount, () =>
-    random() < 0.55 ? toGitignoreLiteral(pick(random, NAMES)) : pick(random, WILDCARD_SEGMENTS),
+  const segments = mapTimes(randomIntInclusive(1, 4, {random}), () =>
+    random() < 0.55
+      ? toGitignoreLiteral(arraySample(NAMES, {random}))
+      : arraySample(WILDCARD_SEGMENTS, {random}),
   );
   return [
     random() < 0.2 ? '!' : '',
@@ -145,7 +135,7 @@ const createPattern = (random: Random) => {
 
 const createIgnoreFile = (random: Random) =>
   [
-    ...mapTimes(1 + Math.floor(random() * 6), () => createPattern(random)),
+    ...mapTimes(randomIntInclusive(1, 6, {random}), () => createPattern(random)),
     random() < 0.3 ? '# comment' : '',
   ].join(random() < 0.2 ? '\r\n' : '\n') + (random() < 0.1 ? '\r' : '');
 
@@ -157,19 +147,13 @@ const listDirectories = (tree: FileTree, prefix = ''): string[] =>
   );
 
 const createScenario = (seed: number) => {
-  const random = createRandom(seed);
+  const random = createSeededRandom(seed);
   const tree = createTree(random, 0);
   tree['.gitignore'] = createIgnoreFile(random);
   const directories = listDirectories(tree);
   directories.forEach((directory) => {
-    const subtree = directory
-      .split('/')
-      .reduce<FileTree | string | undefined>(
-        (current, name) => (typeof current === 'object' ? current[name] : undefined),
-        tree,
-      );
-    if (typeof subtree === 'object' && random() < 0.4) {
-      subtree['.gitignore'] = createIgnoreFile(random);
+    if (random() < 0.4) {
+      setByPath(tree, [...directory.split('/'), '.gitignore'], createIgnoreFile(random));
     }
   });
   return {
@@ -178,9 +162,7 @@ const createScenario = (seed: number) => {
     ...(random() < 0.5 && {infoExclude: createIgnoreFile(random)}),
     ...(random() < 0.5 && {globalIgnoreFile: createIgnoreFile(random)}),
     shouldConfigureExcludesFile: random() < 0.5,
-    ...(directories.length > 0 && {
-      subdirectory: directories[Math.floor(random() * directories.length)],
-    }),
+    ...(directories.length > 0 && {subdirectory: arraySample(directories, {random})}),
     isCaseInsensitive: random() < 0.15,
   };
 };

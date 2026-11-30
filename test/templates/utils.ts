@@ -2,10 +2,13 @@
 // Opt-in, since it needs a clone of that repository: run `pnpm test:templates`
 import fs from 'node:fs';
 import path from 'node:path';
-import {arrayWithoutFalsy} from 'utilery/array';
+import {arrayMapWithAccumulator, arrayWithoutFalsy} from 'utilery/array';
 import {mapTimes} from 'utilery/function';
+import {isInRange} from 'utilery/math';
 import {toForwardSlashes} from 'utilery/path';
+import {isIncludedIn} from 'utilery/predicate';
 import {readGitignoreSync} from '../../src/index.ts';
+import {joinRelativePath} from '../../src/path.ts';
 import {
   compareWithCspell,
   compareWithEslint,
@@ -24,6 +27,7 @@ const STAR_FILLINGS = ['', 'x', 'ab.c'] as const;
 const ANY_CHARS = ['q', '.', 'Z'] as const;
 const CHARS_OUTSIDE_CLASS = ['q', 'Z', '9', '_', '~'] as const;
 const NESTING_PREFIXES = ['', 'n1/', 'n1/n2/'] as const;
+const RESERVED_NAMES = ['.', '..', '.git'] as const;
 // Not valid in file names on every platform
 const INVALID_NAME_CHARS_REGEX = process.platform === 'win32' ? /["*:<>?\\|]/ : /\0/;
 // `[:name:]`, an escaped character or any other one
@@ -166,18 +170,14 @@ export const createPaths = (root: string, candidates: readonly CandidatePath[], 
     }
     const isValid = segments.every(
       (segment) =>
-        segment.length > 0 &&
-        segment.length < 200 &&
-        segment !== '.' &&
-        segment !== '..' &&
-        segment !== '.git' &&
+        isInRange(segment.length, 1, 200) &&
+        !isIncludedIn(segment, RESERVED_NAMES) &&
         !INVALID_NAME_CHARS_REGEX.test(segment),
     );
-    const keys = segments.map((_, index) =>
-      segments
-        .slice(0, index + 1)
-        .join('/')
-        .toLowerCase(),
+    const keys = arrayMapWithAccumulator(
+      segments,
+      (parentKey, segment) => joinRelativePath(parentKey, segment.toLowerCase()),
+      '',
     );
     const hasConflict = keys.some((key, index) => {
       const type = types.get(key);

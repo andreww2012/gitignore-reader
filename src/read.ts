@@ -3,6 +3,8 @@ import path from 'node:path';
 import {type QuansyncGenerator, quansync} from 'quansync';
 import {arrayDifference, arrayTakeWhile, arrayUnique, arrayWithoutFalsy} from 'utilery/array';
 import {keyedBy} from 'utilery/iterable';
+import {invariant} from 'utilery/misc';
+import {substringAfter} from 'utilery/string';
 import {readDirectories, readFileGroups, readFiles} from './fs.ts';
 import {
   type ConfigEntry,
@@ -211,9 +213,7 @@ const getSubmodulePaths = (content: string) =>
     ).values(),
   ].flatMap(({value = '', line}) => {
     const segments = toPosixPath(value).split('/');
-    const submodulePath = segments
-      .filter((segment) => segment.length > 0 && segment !== '.')
-      .join('/');
+    const submodulePath = arrayDifference(segments, ['', '.']).join('/');
     return submodulePath.length === 0 || value.startsWith('/') || segments.includes('..')
       ? []
       : {path: submodulePath, line};
@@ -229,7 +229,7 @@ function* readGitConfig(
     home,
     gitDirectories,
     ...(head?.startsWith(BRANCH_REF_PREFIX) && {
-      branch: head.slice(BRANCH_REF_PREFIX.length).trim(),
+      branch: substringAfter(head, BRANCH_REF_PREFIX).trim(),
     }),
   };
   const entries = yield* expandGitConfigFiles(files.main, context);
@@ -333,17 +333,17 @@ function* readGitignoreGenerator(options: ReadGitignoreOptions = {}): QuansyncGe
   const cwd = path.resolve(toPath(options.cwd || process.cwd()));
   const {isDirectory, repository, head, realGitDirectory} = yield* discoverRepository(cwd);
   // Otherwise, a typo would make it quietly read the parents only
-  if (!isDirectory && !options.allowMissingCwd) {
-    throw new Error(
-      `\`cwd\` (${cwd}) must be an existing directory, unless \`allowMissingCwd\` is set`,
-    );
-  }
+  invariant(
+    isDirectory || options.allowMissingCwd,
+    `\`cwd\` (${cwd}) must be an existing directory, unless \`allowMissingCwd\` is set`,
+  );
   const base = repository?.workTree || path.parse(cwd).root;
 
   const root = options.root == null ? undefined : path.resolve(cwd, toPath(options.root));
-  if (root != null && !isPathInsideOrSame(cwd, root)) {
-    throw new Error(`\`cwd\` (${cwd}) must be inside \`root\` (${root})`);
-  }
+  invariant(
+    root == null || isPathInsideOrSame(cwd, root),
+    `\`cwd\` (${cwd}) must be inside \`root\` (${root})`,
+  );
   const top = root != null && isPathInsideOrSame(root, base) ? root : base;
 
   // From `top` down to `cwd`

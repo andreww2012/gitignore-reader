@@ -3,6 +3,8 @@
 
 // cspell:ignore cntrl
 
+import type {ExtractStrict} from 'utilery/types';
+
 export interface GitignoreRule {
   /** The pattern as git sees it: the trailing spaces it ignores are already removed */
   pattern: string;
@@ -332,15 +334,17 @@ const toRegexChar = (code: number) => String.raw`\u{${code.toString(16)}}`;
  * When git ignores case, it still compares an escaped character as is, so an escaped uppercase
  * letter never matches
  */
-const getLiteralValue = (token: Extract<Token, {type: 'literal'}>, isCaseInsensitive: boolean) =>
-  token.isEscaped ? token.value : normalizeCase(token.value, isCaseInsensitive);
+const getLiteralValue = (
+  token: ExtractStrict<Token, {type: 'literal'}>,
+  isCaseInsensitive: boolean,
+) => (token.isEscaped ? token.value : normalizeCase(token.value, isCaseInsensitive));
 
 /**
  * When git ignores case, it still compares the single bytes of a class as is, but a lowercase
  * letter also matches a range with its uppercase version in it
  */
 const toRegexClass = (
-  {negated, members}: Extract<Token, {type: 'class'}>,
+  {negated, members}: ExtractStrict<Token, {type: 'class'}>,
   isCaseInsensitive: boolean,
 ) => {
   const text = members
