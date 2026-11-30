@@ -96,6 +96,9 @@ describe('matching a single rule', () => {
     ['[[:digit:]]', '5', true],
     ['[[:alpha:]]', 'é', false],
     ['[[:nope:]]', 'a', false],
+    // Properties that every object inherits
+    ['[[:constructor:]]', 'a', false],
+    ['[![:__proto__:]]', 'a', false],
     ['[[x:]', '[', true],
     ['a[', 'a[', false],
     [String.raw`\[a]`, '[a]', true],

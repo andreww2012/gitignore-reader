@@ -227,7 +227,11 @@ const parseClass = (pattern: string, start: number) => {
         previous = toCode(char);
         members.push([previous, previous, false]);
       } else {
-        const posixRanges = POSIX_CLASSES[pattern.slice(i + 2, end - 1)];
+        const className = pattern.slice(i + 2, end - 1);
+        // The name may be the one of an inherited property, like `constructor`
+        const posixRanges = Object.hasOwn(POSIX_CLASSES, className)
+          ? POSIX_CLASSES[className]
+          : undefined;
         if (!posixRanges) {
           return undefined;
         }
