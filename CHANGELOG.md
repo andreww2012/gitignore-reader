@@ -1,5 +1,13 @@
 # gitignore-reader-x
 
+## 0.1.1
+
+### Patch Changes
+
+- [`1dbac97`](https://github.com/andreww2012/gitignore-reader/commit/1dbac97cecdaecd27cbf1ea51bc99dc83dab3c83) - Fixed `toCspellIgnorePaths` patterns for names with `!`, which cspell 10.6+ no longer ignored
+
+- [`2cafaa8`](https://github.com/andreww2012/gitignore-reader/commit/2cafaa808d64a59cfc2e65b405a1b03a167e94d6) - Fixed a crash on ignore rules with a class named like a built-in object property, such as `[[:constructor:]]`
+
 ## 0.1.0
 
 ### Minor Changes
