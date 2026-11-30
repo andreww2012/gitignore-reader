@@ -307,7 +307,7 @@ function* searchNestedIgnoreFiles(context: SearchContext): QuansyncGenerator<voi
           entry.type === 'directory' && !skippedNames.has(entry.name) ? entry.name : [],
         )
         // The order of entries depends on the file system, but the order of sources must not
-        .toSorted()
+        .sort()
         .flatMap((name) => {
           const relativePath = joinRelativePath(directory.relativePath, name);
           return context.isDirectoryIgnored(relativePath)

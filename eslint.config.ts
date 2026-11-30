@@ -6,18 +6,21 @@ export default eslintConfig({
   mode: 'lib',
   defaultConfigsStatus: 'misc-enabled',
   configs: {
+    eslintComments: {
+      requireDescriptions: true,
+    },
     format: {
-      // Only Markdown code blocks, other files are formatted by the formatter itself
       files: [],
-      configFencedCodeBlocks: true,
-      formatter: [
-        'oxfmt',
-        {
-          bracketSpacing: oxfmtConfig.bracketSpacing,
-          printWidth: oxfmtConfig.printWidth,
-          singleQuote: oxfmtConfig.singleQuote,
-        },
-      ],
+      configFencedCodeBlocks: {
+        formatter: [
+          'oxfmt',
+          {
+            bracketSpacing: oxfmtConfig.bracketSpacing,
+            printWidth: oxfmtConfig.printWidth,
+            singleQuote: oxfmtConfig.singleQuote,
+          },
+        ],
+      },
     },
     import: {
       requireModuleExtensions: true,
@@ -41,19 +44,29 @@ export default eslintConfig({
     nodeDependencies: {
       enforceAbsoluteVersion: 'always',
       overrides: {
-        'node-dependencies/compat-engines': [2, {devDependencies: false}],
+        'node-dependencies/compat-engines': (severity, options) => ({
+          severity,
+          options: [{...options?.[0], devDependencies: false}],
+        }),
+      },
+    },
+    un: {
+      overrides: {
+        'un/consistent-empty-string-check': 2,
+        'un/consistent-nullish-comparison': 2,
+        'un/no-type-assertion': 2,
+        'un/prefer-array-for-each': 2,
       },
     },
     unicorn: {
       overrides: {
-        // Conflicts with `ts/consistent-return`, which requires `return undefined` in functions that
-        // return a value elsewhere
+        // Conflicts with `ts/consistent-return`, which requires `return undefined` in functions
+        // that return a value elsewhere
         'unicorn/no-useless-undefined': 0,
       },
     },
-
-    // False positives:
-    zod: false,
+    vitest: {
+      vitestGlobalsImporting: 'disallow',
+    },
   },
-  extraConfigs: [],
 });

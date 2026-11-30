@@ -70,7 +70,11 @@ export interface Fixture {
 }
 
 /** Creates a temporary directory, removed after all tests of the file */
-export const createFixture = (tree: FileTree = {}, {gitInit = true} = {}): Fixture => {
+export const createFixture = (
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- Most calls only pass the tree
+  tree: FileTree = {},
+  {gitInit = true} = {},
+): Fixture => {
   // The native one also expands short names on Windows, like git does
   const temporaryDirectory = fs.realpathSync.native(
     fs.mkdtempSync(path.join(os.tmpdir(), 'gitignore-reader-')),
@@ -94,7 +98,7 @@ export const createFixture = (tree: FileTree = {}, {gitInit = true} = {}): Fixtu
     // https://github.com/microsoft/TypeScript/issues/64974
     {cwd = root, input, env: gitEnv = env}: Parameters<Fixture['git']>[1] = {},
   ) =>
-    // eslint-disable-next-line sonar/no-os-command-from-path -- the tests need the installed git
+    // eslint-disable-next-line sonar/no-os-command-from-path -- The tests need the installed git
     execFileSync('git', gitArguments, {
       cwd,
       env: {...gitEnv, PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT},
@@ -180,7 +184,7 @@ const listTree = (directory: string) =>
         ? []
         : {path: relativePath, isDirectory: entry.isDirectory()};
     })
-    .toSorted((a, b) => collator.compare(a.path, b.path));
+    .sort((a, b) => collator.compare(a.path, b.path));
 
 /** Compares `check` with `git check-ignore` for every file and directory of the fixture */
 export const compareWithGit = (fixture: Fixture, gitignore: Gitignore) => {

@@ -58,7 +58,7 @@ const getEntryType = (entry: fs.Dirent | fs.Stats) => {
 const toDirectoryEntries = (entries: fs.Dirent[]) =>
   entries.map((entry) => ({name: entry.name, type: getEntryType(entry)}));
 
-const swallowErrors = <T>(fn: () => T) => {
+const swallowErrors = <Result>(fn: () => Result) => {
   try {
     return fn();
   } catch {

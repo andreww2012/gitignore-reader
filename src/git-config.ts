@@ -51,13 +51,13 @@ const WINDOWS_ABSOLUTE_PATH_REGEX = /^[a-z]:\//i;
 /** The end of the content is an empty string, and it ends a line too */
 const isLineEnd = (char: string) => char === '\n' || char.length === 0;
 
-const ESCAPED_VALUE_CHARS: Readonly<Record<string, string>> = Object.freeze({
+const ESCAPED_VALUE_CHARS: Readonly<Record<string, string>> = {
   '\\': '\\',
   '"': '"',
   b: '\b',
   n: '\n',
   t: '\t',
-});
+};
 
 /**
  * Parses a git config file exactly like git does.

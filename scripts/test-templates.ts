@@ -9,7 +9,7 @@ const COMMIT = '0e5d690153ca3da8a4a1aef2d053406f408f531c';
 const DIRECTORY = path.resolve('node_modules/.cache/github-gitignore');
 
 const git = (gitArguments: readonly string[]) =>
-  // eslint-disable-next-line sonar/no-os-command-from-path -- the installed git is needed
+  // eslint-disable-next-line sonar/no-os-command-from-path -- The installed git is needed
   execFileSync('git', gitArguments, {cwd: DIRECTORY, encoding: 'utf8'}).trim();
 
 fs.mkdirSync(DIRECTORY, {recursive: true});

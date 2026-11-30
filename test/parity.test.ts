@@ -105,7 +105,7 @@ const createRandom = (seed: number) => {
 
 type Random = ReturnType<typeof createRandom>;
 
-const pick = <T>(random: Random, values: readonly [T, ...T[]]) =>
+const pick = <Value>(random: Random, values: readonly [Value, ...Value[]]) =>
   values[Math.floor(random() * values.length)] ?? values[0];
 
 const GITIGNORE_SPECIAL_CHARS_REGEX = /[*?[\\]/g;

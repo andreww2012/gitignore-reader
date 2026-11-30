@@ -418,7 +418,16 @@ describe('cwd', () => {
 describe('outside of a repository', () => {
   it('reads ignore files up to `root`, but not the git-only sources', async () => {
     const fixture = createFixture(
-      {'.gitignore': 'top\n', packages: {a: {'.gitignore': 'own\n', sub: {'.gitignore': 'x\n'}}}},
+      {
+        '.gitignore': 'top\n',
+        packages: {
+          a: {
+            '.gitignore': 'own\n',
+            // eslint-disable-next-line ts/no-deprecated -- False positive: a directory name, not `String#sub`
+            sub: {'.gitignore': 'x\n'},
+          },
+        },
+      },
       {gitInit: false},
     );
     fixture.writeGlobalIgnore('global\n');
@@ -680,7 +689,11 @@ describe('toCspellIgnorePaths', () => {
       '.env': '',
       '.env.example': '',
       'error.log': '',
-      dist: {'index.js': '', sub: {'a.log': ''}},
+      dist: {
+        'index.js': '',
+        // eslint-disable-next-line ts/no-deprecated -- False positive: a directory name, not `String#sub`
+        sub: {'a.log': ''},
+      },
       src: {'.gitignore': '/generated\n', generated: {'a.ts': ''}, 'debug.log': '', 'index.ts': ''},
     });
 
@@ -758,7 +771,7 @@ describe('toCspellIgnorePaths', () => {
           `/${escaped}`,
           `/[(]dir[)][ ][#]1/${escaped}`,
         ]),
-      ].toSorted(),
+      ].sort(),
     );
     await expect(
       compareWithCspell(fixture, fixture.root, compareWithGit(fixture, gitignore)),
@@ -797,7 +810,13 @@ describe('order', () => {
     const fixture = createFixture();
     // Created in the reverse order
     ['c', 'b', 'a'].forEach((name) => {
-      fixture.write({[name]: {'.gitignore': `${name}-ignored\n`, sub: {'.gitignore': 'x\n'}}});
+      fixture.write({
+        [name]: {
+          '.gitignore': `${name}-ignored\n`,
+          // eslint-disable-next-line ts/no-deprecated -- False positive: a directory name, not `String#sub`
+          sub: {'.gitignore': 'x\n'},
+        },
+      });
     });
 
     expect(
@@ -861,6 +880,7 @@ describe('sources.files', () => {
     const fixture = createFixture({
       outside: {'.eslintignore': 'never-read\n'},
       project: {
+        // eslint-disable-next-line ts/no-deprecated -- False positive: a directory name, not `String#sub`
         sub: {'.eslintignore': 'a\n'},
         node_modules: {'.eslintignore': 'b\n'},
       },

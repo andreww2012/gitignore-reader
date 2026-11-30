@@ -72,11 +72,11 @@ const UPPERCASE_Z_CODE = 0x5a;
 const LOWERCASE_OFFSET = 0x20;
 const BOM = '\u{FEFF}';
 
-export const SLASH_TOKEN: Token = Object.freeze({type: 'literal', value: SLASH});
-const STAR_TOKEN: Token = Object.freeze({type: 'stars', count: 1});
+export const SLASH_TOKEN: Readonly<Token> = {type: 'literal', value: SLASH};
+const STAR_TOKEN: Readonly<Token> = {type: 'stars', count: 1};
 
 // ASCII only, like in git
-const POSIX_CLASSES: Readonly<Record<string, readonly ClassRange[]>> = Object.freeze({
+const POSIX_CLASSES: Readonly<Record<string, readonly ClassRange[]>> = {
   // 0-9, A-Z, a-z
   alnum: [
     [0x30, 0x39],
@@ -117,7 +117,7 @@ const POSIX_CLASSES: Readonly<Record<string, readonly ClassRange[]>> = Object.fr
     [0x41, 0x46],
     [0x61, 0x66],
   ],
-});
+};
 
 const NON_ASCII_REGEX = /\P{ASCII}/u;
 const ASCII_UPPERCASE_REGEX = /[A-Z]/g;

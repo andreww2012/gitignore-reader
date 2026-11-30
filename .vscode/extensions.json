@@ -1,5 +1,4 @@
 {
-  // cspell:disable
   "recommendations": [
     "dbaeumer.vscode-eslint",
     "oxc.oxc-vscode",
@@ -8,5 +7,4 @@
     "vitest.explorer",
     // "bradlc.vscode-tailwindcss",
   ],
-  // cspell:enable
 }

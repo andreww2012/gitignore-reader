@@ -1,6 +1,7 @@
 # Makes Changesets name git tags `<package-name>@<version>` instead of `v<version>`
 packages:
   - ./
+disallowWorkspaceCycles: true
 
 saveExact: true
 autoDedupe: true
@@ -12,45 +13,43 @@ lockfile:
 minimumReleaseAge: 960 # 16 hours in minutes
 minimumReleaseAgeStrict: false # Auto-adds too-new versions to the exclude list instead of prompting or failing
 minimumReleaseAgeExclude: # []
-  - tsdown@0.23.7
-  - '@oxfmt/binding-android-arm-eabi@0.77.0'
-  - '@oxfmt/binding-android-arm64@0.77.0'
-  - '@oxfmt/binding-darwin-arm64@0.77.0'
-  - '@oxfmt/binding-darwin-x64@0.77.0'
-  - '@oxfmt/binding-freebsd-x64@0.77.0'
-  - '@oxfmt/binding-linux-arm-gnueabihf@0.77.0'
-  - '@oxfmt/binding-linux-arm-musleabihf@0.77.0'
-  - '@oxfmt/binding-linux-arm64-gnu@0.77.0'
-  - '@oxfmt/binding-linux-arm64-musl@0.77.0'
-  - '@oxfmt/binding-linux-ppc64-gnu@0.77.0'
-  - '@oxfmt/binding-linux-riscv64-gnu@0.77.0'
-  - '@oxfmt/binding-linux-riscv64-musl@0.77.0'
-  - '@oxfmt/binding-linux-s390x-gnu@0.77.0'
-  - '@oxfmt/binding-linux-x64-gnu@0.77.0'
-  - '@oxfmt/binding-linux-x64-musl@0.77.0'
-  - '@oxfmt/binding-openharmony-arm64@0.77.0'
-  - '@oxfmt/binding-win32-arm64-msvc@0.77.0'
-  - '@oxfmt/binding-win32-ia32-msvc@0.77.0'
-  - '@oxfmt/binding-win32-x64-msvc@0.77.0'
-  - oxfmt@0.77.0
-  - rolldown-plugin-dts@0.30.0
+  - '@pnpm/exe.android-arm64@12.25.1'
+  - '@pnpm/exe.android-x64@12.25.1'
+  - '@pnpm/exe.darwin-arm64@12.25.1'
+  - '@pnpm/exe.darwin-x64@12.25.1'
+  - '@pnpm/exe.freebsd-x64@12.25.1'
+  - '@pnpm/exe.linux-arm64-musl@12.25.1'
+  - '@pnpm/exe.linux-arm64@12.25.1'
+  - '@pnpm/exe.linux-loong64@12.25.1'
+  - '@pnpm/exe.linux-ppc64@12.25.1'
+  - '@pnpm/exe.linux-riscv64@12.25.1'
+  - '@pnpm/exe.linux-s390x@12.25.1'
+  - '@pnpm/exe.linux-x64-musl@12.25.1'
+  - '@pnpm/exe.linux-x64@12.25.1'
+  - '@pnpm/exe.netbsd-x64@12.25.1'
+  - '@pnpm/exe.win32-arm64@12.25.1'
+  - '@pnpm/exe.win32-x64@12.25.1'
+  - pnpm@12.25.1
 minimumReleaseAgeExcludePrune: true
 
 trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 43200 # 30 days in minutes
-trustPolicyExclude: # []
-  # Published by hand after its release workflow failed. Same code as v2.2.1
-  - lefthook@2.2.2
+trustPolicyExclude: []
+trustPolicyExcludePrune: true
 
 audit:
   ignore: []
   ignorePrune: true
 
 allowBuilds:
-  lefthook@2.2.2: true
+  lefthook@2.2.4: true
 
   esbuild: false
   unrs-resolver: false
 
 dedupePeers: true
 strictPeerDependencies: false
+peerDependencyRules:
+  allowedVersions:
+    # The plugin supports this version since v0.44.0
+    eslint-plugin-markdown-preferences@0.43.0>@eslint/markdown: '9'

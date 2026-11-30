@@ -30,12 +30,12 @@ const INVALID_NAME_CHARS_REGEX = process.platform === 'win32' ? /["*:<>?\\|]/ : 
 const CLASS_MEMBER_REGEX = /\[:([a-z]+):\]|\\(.)|(.)/gsu;
 // An escaped character, stars, `?`, a class (its first character can be `]`, like in git) or any
 // other character
-// eslint-disable-next-line sonar/super-linear-regex -- only used on short segments of patterns
+// eslint-disable-next-line sonar/super-linear-regex -- Only used on short segments of patterns
 const SEGMENT_PART_REGEX = /\\(.)|(\*+)|(\?)|\[(\]?[^\]]*)\]|(.)/gsu;
 const GLOBSTAR_REGEX = /^\*{2,}$/;
 const ASCII_LETTER_REGEX = /[a-z]/i;
 const LINE_BREAK_REGEX = /\r?\n/;
-const POSIX_CLASS_EXAMPLES: Readonly<Record<string, string>> = Object.freeze({
+const POSIX_CLASS_EXAMPLES: Readonly<Record<string, string>> = {
   alnum: 'a',
   alpha: 'b',
   blank: ' ',
@@ -47,7 +47,7 @@ const POSIX_CLASS_EXAMPLES: Readonly<Record<string, string>> = Object.freeze({
   space: ' ',
   upper: 'D',
   xdigit: 'f',
-});
+};
 
 interface CandidatePath {
   segments: string[];
@@ -67,7 +67,7 @@ export const templates = hasTemplates
           path.relative(templatesDirectory, path.join(entry.parentPath, entry.name)),
         ),
       )
-      .toSorted()
+      .sort()
   : [];
 
 export const readTemplate = (template: string) =>
